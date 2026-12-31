@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love Letter: your photo, written in “I love you”</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Figtree:wght@400;600&family=Noto+Sans:wght@600&family=Noto+Sans+Arabic:wght@600&family=Noto+Sans+Hebrew:wght@600&family=Noto+Sans+Devanagari:wght@600&family=Noto+Sans+Bengali:wght@600&family=Noto+Sans+Gurmukhi:wght@600&family=Noto+Sans+Gujarati:wght@600&family=Noto+Sans+Oriya:wght@600&family=Noto+Sans+Tamil:wght@600&family=Noto+Sans+Telugu:wght@600&family=Noto+Sans+Kannada:wght@600&family=Noto+Sans+Malayalam:wght@600&family=Noto+Sans+Sinhala:wght@600&family=Noto+Sans+Thai:wght@600&family=Noto+Sans+Lao:wght@600&family=Noto+Sans+Khmer:wght@600&family=Noto+Sans+Myanmar:wght@600&family=Noto+Serif+Tibetan:wght@600&family=Noto+Sans+Ethiopic:wght@600&family=Noto+Sans+Armenian:wght@600&family=Noto+Sans+Georgian:wght@600&family=Noto+Sans+Cherokee:wght@600&family=Noto+Sans+Canadian+Aboriginal:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07060b;--panel:#12101a;--line:#2a2636;--text:#f4f0fa;--mute:#a49db5;--pink:#ff8fc7;--gold:#ffe7a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:28px 20px;display:grid;grid-template-columns:320px 1fr;gap:32px;align-items:start}
+h1{font:italic 500 46px/1.05 "Cormorant Garamond",serif;margin:0 0 10px}
+p{color:var(--mute);margin:0 0 20px}
+#drop{display:block;border:1.5px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--panel)}
+#drop:hover,#drop:focus-within,body.drag #drop{border-color:var(--pink)}
+#drop b{display:block;font-size:17px}
+#drop span{color:var(--mute);font-size:13px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+fieldset{border:0;padding:0;margin:22px 0 0}
+legend{margin-bottom:8px;color:var(--mute)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg label{flex:1;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:7px;border-radius:7px}
+.seg input:checked+span{background:var(--text);color:var(--bg);font-weight:600}
+.seg input:focus-visible+span,button:focus-visible{outline:2px solid var(--pink)}
+.btns{display:grid;gap:8px;margin-top:22px}
+button{font:600 15px Figtree,system-ui,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+button.main{background:var(--pink);border-color:var(--pink);color:#2a0618}
+button:disabled{opacity:.45;cursor:wait}
+#stage{position:relative;text-align:center}
+canvas{max-width:100%;max-height:85vh;border-radius:14px;border:1px solid var(--line);touch-action:none;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#111;padding:5px 10px;border-radius:8px;font-size:13px;white-space:nowrap;display:none}
+#status{color:var(--mute);margin-top:10px;min-height:22px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Every word says I love you</h1>
+    <p>Add a photo and it’s rewritten in “I love you” from around the world. Your photo never leaves your device.</p>
+    <label id="drop"><b>Choose a photo</b><span>or drag it here, or paste it</span><input id="file" type="file" accept="image/*"></label>
+    <fieldset><legend>Lettering</legend><div class="seg">
+      <label><input type="radio" name="size" value="9" checked><span>Fine</span></label>
+      <label><input type="radio" name="size" value="13"><span>Medium</span></label>
+      <label><input type="radio" name="size" value="20"><span>Large</span></label></div></fieldset>
+    <fieldset><legend>Colour</legend><div class="seg">
+      <label><input type="radio" name="mode" value="bw" checked><span>Black and white</span></label>
+      <label><input type="radio" name="mode" value="col"><span>Full colour</span></label></div></fieldset>
+    <div class="btns">
+      <button class="main" id="png">Download picture</button>
+      <button id="replay">Play reveal</button>
+      <button id="video">Save reveal as video</button>
+    </div>
+  </section>
+  <section id="stage">
+    <canvas id="c" aria-label="Your photo made of words"></canvas>
+    <div id="tip"></div>
+    <div id="status" role="status"></div>
+  </section>
+</main>
+<script>
+const LANGS = `English:I love you|Spanish:Te amo|French:Je t’aime|German:Ich liebe dich|Italian:Ti amo|Portuguese:Eu te amo|Dutch:Ik hou van jou|Swedish:Jag älskar dig|Norwegian:Jeg elsker deg|Danish:Jeg elsker dig|Icelandic:Ég elska þig|Finnish:Minä rakastan sinua|Estonian:Ma armastan sind|Latvian:Es tevi mīlu|Lithuanian:Aš tave myliu|Polish:Kocham cię|Czech:Miluji tě|Slovak:Ľúbim ťa|Slovenian:Ljubim te|Croatian:Volim te|Serbian:Волим те|Macedonian:Те сакам|Bulgarian:Обичам те|Russian:Я тебя люблю|Ukrainian:Я тебе кохаю|Belarusian:Я цябе кахаю|Romanian:Te iubesc|Hungarian:Szeretlek|Greek:Σ’ αγαπώ|Albanian:Të dua|Maltese:Inħobbok|Irish:Tá grá agam duit|Welsh:Rwy’n dy garu di|Scottish Gaelic:Tha gaol agam ort|Breton:Da garout a ran|Basque:Maite zaitut|Catalan:T’estimo|Galician:Quérote|Latin:Amo te|Esperanto:Mi amas vin|Turkish:Seni seviyorum|Azerbaijani:Mən səni sevirəm|Kazakh:Мен сені жақсы көремін|Uzbek:Men seni sevaman|Kyrgyz:Мен сени сүйөм|Tatar:Мин сине яратам|Mongolian:Би чамд хайртай|Armenian:Ես քեզ սիրում եմ|Georgian:მე შენ მიყვარხარ|Hebrew:אני אוהב אותך|Yiddish:איך האָב דיך ליב|Arabic:أحبك|Persian:دوستت دارم|Urdu:میں تم سے محبت کرتا ہوں|Pashto:زه له تا سره مينه لرم|Kurdish:Ez ji te hez dikim|Hindi:मैं तुमसे प्यार करता हूँ|Bhojpuri:हम तोहरा से प्यार करीले|Maithili:हम अहाँ सँ प्रेम करैत छी|Sanskrit:त्वयि स्निह्यामि|Marathi:माझं तुझ्यावर प्रेम आहे|Nepali:म तिमीलाई माया गर्छु|Bengali:আমি তোমাকে ভালোবাসি|Assamese:মই তোমাক ভাল পাওঁ|Punjabi:ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ|Gujarati:હું તને પ્રેમ કરું છું|Odia:ମୁଁ ତୁମକୁ ଭଲ ପାଏ|Tamil:நான் உன்னை காதலிக்கிறேன்|Telugu:నేను నిన్ను ప్రేమిస్తున్నాను|Kannada:ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ|Malayalam:ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു|Sinhala:මම ඔයාට ආදරෙයි|Chinese:我爱你|Cantonese:我鍾意你|Japanese:愛してる|Korean:사랑해|Vietnamese:Anh yêu em|Thai:ฉันรักคุณ|Lao:ຂ້ອຍຮັກເຈົ້າ|Khmer:ខ្ញុំស្រលាញ់អ្នក|Burmese:ငါမင်းကိုချစ်တယ်|Tibetan:ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།|Indonesian:Aku cinta kamu|Malay:Saya cintakan awak|Tagalog:Mahal kita|Cebuano:Gihigugma ko ikaw|Javanese:Aku tresna kowe|Sundanese:Abdi bogoh ka anjeun|Hawaiian:Aloha au iā ʻoe|Samoan:Ou te alofa ia te oe|Maori:Kei te aroha au ki a koe|Tongan:ʻOku ou ʻofa atu|Fijian:Au domoni iko|Swahili:Nakupenda|Zulu:Ngiyakuthanda|Xhosa:Ndiyakuthanda|Afrikaans:Ek is lief vir jou|Yoruba:Mo nífẹ̀ẹ́ rẹ|Igbo:Ahụrụ m gị n’anya|Hausa:Ina son ka|Amharic:እወድሃለሁ|Somali:Waan ku jeclahay|Shona:Ndinokuda|Sesotho:Kea u rata|Setswana:Ke a go rata|Kinyarwanda:Ndagukunda|Malagasy:Tiako ianao|Haitian Creole:Mwen renmen ou|Quechua:Kuyayki|Guarani:Rohayhu|Nahuatl:Nimitztlazohtla|Navajo:Ayóó anííníshní|Greenlandic:Asavakkit|Cherokee:ᎬᎨᏳᎢ|Inuktitut:ᓇᒡᓕᒋᕙᒋᑦ`.split('|').map(s=>s.split(':'));
+
+const FONT='Figtree,"Noto Sans","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Gurmukhi","Noto Sans Gujarati","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Sinhala","Noto Sans Thai","Noto Sans Lao","Noto Sans Khmer","Noto Sans Myanmar","Noto Serif Tibetan","Noto Sans Ethiopic","Noto Sans Armenian","Noto Sans Georgian","Noto Sans Cherokee","Noto Sans Canadian Aboriginal",sans-serif';
+const $=s=>document.querySelector(s), cv=$('#c'), ctx=cv.getContext('2d'), tip=$('#tip'), status=$('#status');
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const picked=n=>$(`input[name=${n}]:checked`).value;
+let source, M, raf, job=0, busy=false;
+
+function heart(){ // sample picture shown before the first upload
+  const c=make(900,900), g=c.getContext('2d'), grad=g.createLinearGradient(150,150,750,800);
+  grad.addColorStop(0,'#ffe7a3'); grad.addColorStop(.5,'#ff6fae'); grad.addColorStop(1,'#9a6bff');
+  g.fillStyle='#000'; g.fillRect(0,0,900,900); g.fillStyle=grad;
+  g.fill(new Path2D('M450 790C200 610 80 470 80 320C80 190 175 110 280 110C360 110 420 160 450 225C480 160 540 110 620 110C725 110 820 190 820 320C820 470 700 610 450 790Z'));
+  return c;
+}
+
+function tone(img,W,H,gray){ // stretch contrast so faces stay readable
+  const c=make(W,H), g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0,W,H);
+  const d=g.getImageData(0,0,W,H), p=d.data, hist=new Array(256).fill(0);
+  const lum=i=>.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  for(let i=0;i<p.length;i+=4) hist[lum(i)|0]++;
+  const find=t=>{let s=0,v=0; while(v<255&&(s+=hist[v])<t*W*H) v++; return v;};
+  const lo=find(.01), range=Math.max(40,find(.99)-lo);
+  const lut=Array.from({length:256},(_,v)=>255*Math.pow(Math.min(1,Math.max(0,(v-lo)/range)),.85));
+  for(let i=0;i<p.length;i+=4){
+    if(gray) p[i]=p[i+1]=p[i+2]=lut[lum(i)|0];
+    else for(let k=0;k<3;k++) p[i+k]=lut[p[i+k]];
+  }
+  g.putImageData(d,0,0); return c;
+}
+
+function compose(img,mask){
+  const W=mask.width,H=mask.height, t=make(W,H), tg=t.getContext('2d');
+  tg.drawImage(mask,0,0); tg.globalCompositeOperation='source-in'; tg.drawImage(img,0,0);
+  const out=make(W,H), g=out.getContext('2d');
+  g.fillStyle='#07060b'; g.fillRect(0,0,W,H);
+  g.globalAlpha=.24; g.drawImage(img,0,0); g.globalAlpha=1;
+  g.drawImage(t,0,0); g.drawImage(t,0,0);
+  return out;
+}
+
+async function build(play){
+  const id=++job; cancelAnimationFrame(raf); setBusy(true); status.textContent='Writing your love letter…';
+  const fs=+picked('size'), font=`600 ${fs}px ${FONT}`;
+  await Promise.race([document.fonts.load(font,LANGS.map(l=>l[1]).join('')),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
+  if(id!==job) return;
+  const k=1800/Math.max(source.width,source.height);
+  const W=Math.round(source.width*k/2)*2, H=Math.round(source.height*k/2)*2;
+  const mask=make(W,H), g=mask.getContext('2d'); g.font=font; g.textBaseline='middle'; g.fillStyle='#fff';
+  const widths=LANGS.map(l=>g.measureText(l[1]).width), lh=fs*1.08, gap=fs*.35, rows=[];
+  let deck=[];
+  const next=()=>{ if(!deck.length) deck=LANGS.map((_,i)=>i).sort(()=>Math.random()-.5); return deck.pop(); };
+  const mid=Math.floor(H/2/lh); let count=0, centre;
+  for(let r=0;r*lh<H;r++){
+    const row=[], y=r*lh+lh/2;
+    const put=(i,x)=>{const word={i,x,y,w:widths[i]}; row.push(word); g.fillText(LANGS[i][1],x,y); count++; return word;};
+    if(r===mid){
+      centre=put(0,W/2-widths[0]/2);
+      for(let x=centre.x+centre.w+gap;x<W;){const w=put(next(),x); x+=w.w+gap;}
+      for(let x=centre.x-gap;x>0;){const i=next(); x-=widths[i]; put(i,x); x-=gap;}
+    } else for(let x=-Math.random()*fs*6;x<W;){const w=put(next(),x); x+=w.w+gap;}
+    rows.push(row);
+  }
+  M={W,H,fs,lh,rows,centre,font,bw:compose(tone(source,W,H,true),mask),col:compose(tone(source,W,H,false),mask)};
+  cv.width=W; cv.height=H; setBusy(false);
+  status.textContent=`${count.toLocaleString()} words in ${LANGS.length} languages. Point at the picture to reveal colour.`;
+  play&&!matchMedia('(prefers-reduced-motion:reduce)').matches ? reveal() : draw();
+}
+
+function draw(pointer){
+  const {W,H}=M, base=M[picked('mode')];
+  ctx.drawImage(base,0,0);
+  if(!pointer) return;
+  const r=Math.min(W,H)*.14, lens=make(r*2,r*2), g=lens.getContext('2d'), z=1.6;
+  g.drawImage(M.col,pointer.x-r/z,pointer.y-r/z,2*r/z,2*r/z,0,0,2*r,2*r);
+  const fade=g.createRadialGradient(r,r,r*.55,r,r,r);
+  fade.addColorStop(0,'#000'); fade.addColorStop(1,'#0000');
+  g.globalCompositeOperation='destination-in'; g.fillStyle=fade; g.fillRect(0,0,2*r,2*r);
+  ctx.drawImage(lens,pointer.x-r,pointer.y-r);
+}
+
+function reveal(done){ // zoom out from one "I love you" to the whole portrait
+  cancelAnimationFrame(raf); tip.style.display='none';
+  const {W,H,centre,rows,fs,lh,font}=M, Z=.6*W/centre.w, colors=['#ff8fc7','#ffe7a3','#c9a6ff','#fff'];
+  let start;
+  const frame=t=>{
+    start??=t;
+    const sec=(t-start)/1000, p=Math.min(1,Math.max(0,(sec-1)/6));
+    const z=Math.pow(Z,1-p*p*(3-2*p)), a=Math.min(1,Math.max(0,(4-z)/3));
+    const fy=centre.y+(H/2-centre.y)*(1-(z-1)/(Z-1));
+    ctx.fillStyle='#07060b'; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-W/2,-fy);
+    ctx.globalAlpha=a; ctx.drawImage(M[picked('mode')],0,0);
+    if(a<1){
+      ctx.globalAlpha=1-a; ctx.font=font; ctx.textBaseline='middle';
+      const hw=W/2/z, hh=H/2/z+lh;
+      rows.forEach((row,r)=>{ if(Math.abs(row[0].y-fy)<hh) row.forEach((w,n)=>{
+        if(w.x+w.w<W/2-hw||w.x>W/2+hw) return;
+        ctx.fillStyle=w===centre?'#ffe7a3':colors[(r+n)%4];
+        ctx.fillText(LANGS[w.i][1],w.x,w.y);
+      });});
+    }
+    ctx.restore();
+    if(sec>3&&sec<8){
+      ctx.save(); ctx.globalAlpha=Math.min(1,sec-3,8-sec);
+      ctx.font=`italic 500 ${W*.055}px "Cormorant Garamond",serif`; ctx.textAlign='center';
+      ctx.fillStyle='#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=20;
+      ctx.fillText('every word, a different language…',W/2,H*.1,W*.92); ctx.restore();
+    }
+    if(sec<8.5) raf=requestAnimationFrame(frame); else { draw(); done?.(); }
+  };
+  raf=requestAnimationFrame(frame);
+}
+
+function setBusy(v){ busy=v; document.querySelectorAll('button').forEach(b=>b.disabled=v); }
+function save(blob,name){
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:name});
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function load(file){
+  if(!file?.type.startsWith('image/')){ status.textContent='That file isn’t an image. Choose a JPG, PNG or WebP.'; return; }
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{source=img; URL.revokeObjectURL(url); build(true);};
+  img.onerror=()=>status.textContent='This browser can’t open that image. Try a JPG or PNG.';
+  img.src=url;
+}
+
+$('#file').onchange=e=>{load(e.target.files[0]); e.target.value='';};
+addEventListener('dragover',e=>{e.preventDefault(); document.body.classList.add('drag');});
+addEventListener('dragleave',()=>document.body.classList.remove('drag'));
+addEventListener('drop',e=>{e.preventDefault(); document.body.classList.remove('drag'); load(e.dataTransfer.files[0]);});
+addEventListener('paste',e=>{const f=e.clipboardData.files[0]; if(f) load(f);});
+document.querySelectorAll('input[name=size]').forEach(i=>i.onchange=()=>build(false));
+document.querySelectorAll('input[name=mode]').forEach(i=>i.onchange=()=>{cancelAnimationFrame(raf); setBusy(false); draw();});
+$('#replay').onclick=()=>reveal();
+$('#png').onclick=()=>{cancelAnimationFrame(raf); draw(); cv.toBlob(b=>save(b,'love-letter.png'));};
+$('#video').onclick=()=>{
+  if(!window.MediaRecorder||!cv.captureStream){ status.textContent='This browser can’t record video. Try Chrome.'; return; }
+  const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:12e6}), parts=[];
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{save(new Blob(parts,{type}),'love-letter.'+type.split('/')[1]); setBusy(false); status.textContent='Video saved.';};
+  setBusy(true); status.textContent='Recording, about 9 seconds…';
+  rec.start(); reveal(()=>rec.stop());
+};
+
+cv.onpointermove=cv.onpointerdown=e=>{
+  if(busy||!M) return;
+  cancelAnimationFrame(raf);
+  const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*M.W/b.width, y=(e.clientY-b.top)*M.H/b.height;
+  draw({x,y});
+  const w=M.rows[Math.floor(y/M.lh)]?.find(w=>x>=w.x&&x<=w.x+w.w);
+  if(!w){ tip.style.display='none'; return; }
+  tip.textContent=`${LANGS[w.i][0]}: ${LANGS[w.i][1]}`; tip.style.display='block';
+  const s=$('#stage').getBoundingClientRect();
+  tip.style.left=Math.max(0,Math.min(e.clientX-s.left+12,s.width-tip.offsetWidth))+'px';
+  tip.style.top=(e.clientY-s.top-38)+'px';
+};
+cv.onpointerleave=()=>{ tip.style.display='none'; if(!busy&&M) draw(); };
+
+source=heart(); build(true);
+</script>
+</body>
+</html>
